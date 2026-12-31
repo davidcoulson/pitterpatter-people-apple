@@ -5,6 +5,7 @@ so a reload of Sextant's code never leaves it holding the old one.
 """
 import asyncio
 import json
+import logging
 import sys
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from .engine import SOURCE
 # The version this module's code is, read at import (which runs in the import executor).
 _CODE_VERSION = json.loads((Path(__file__).parent / "manifest.json").read_text())["version"]
 
+_LOGGER = logging.getLogger(__name__)
+_PLATFORMS = ["binary_sensor"]
 _HALFWAY = (ConfigEntryState.SETUP_IN_PROGRESS, ConfigEntryState.UNLOAD_IN_PROGRESS)
 
 
@@ -172,17 +175,28 @@ async def async_setup_entry(hass, entry) -> bool:
     # No wait between the check and these, so no change is missed.
     entry.async_on_unload(async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _on_entry_change))
     entry.async_on_unload(hass.bus.async_listen("hot_reload", _on_hot_reload))
+    forwarded = False
     try:
         _serve(hass)
+        forwarded = True
+        await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
     # A failed setup is never unloaded, so nothing may be left.
     except (Exception, asyncio.CancelledError):
         _stop(hass)
+        if forwarded:
+            try:
+                await hass.config_entries.async_unload_platforms(entry, _PLATFORMS)   # or the next try finds it set up already
+            except Exception:  # noqa: BLE001 - it was never set up
+                _LOGGER.debug("The sensors' platform was not unloaded after a failed setup", exc_info=True)
         raise
     return True
 
 
 async def async_unload_entry(hass, entry) -> bool:
     """What it adds to hass.data goes here, as reload_code leaves it to this unload."""
+    # The platform first: when Home Assistant cannot unload it the entry stays loaded, and so the add-on stays at work.
+    if not await hass.config_entries.async_unload_platforms(entry, _PLATFORMS):
+        return False
     _stop(hass)
     return True
 

@@ -125,7 +125,13 @@ BIT_AGE = 120.0
 
 
 def _latest(hass, ent: str, max_age: float, irk=None):
-    """Apple manufacturer data from the latest advert at the address Private BLE Device says
+    """The Apple manufacturer data of ``newest``, or None."""
+    got = newest(hass, ent, max_age, irk)
+    return got and got[0]
+
+
+def newest(hass, ent: str, max_age: float, irk=None):
+    """(Apple manufacturer data, time.monotonic()) of the latest advert at the address Private BLE Device says
     ``ent``'s tracker (_tracker) uses now, or None (no such tracker, nothing in max_age seconds)."""
     st = _tracker(hass, ent, irk)
     addr = st.attributes.get("current_address") if st else None
@@ -141,7 +147,7 @@ def _latest(hass, ent: str, max_age: float, irk=None):
         # Kept: the scanner's next packet may carry no Nearby Info and would hide this one.
         got = _heard[addr] = kept
     if got and time.monotonic() - got[1] <= max_age:
-        return got[0]
+        return got
     try:
         info = bluetooth.async_last_service_info(hass, addr, False)
     except Exception:  # noqa: BLE001
@@ -150,7 +156,7 @@ def _latest(hass, ent: str, max_age: float, irk=None):
     if info is None or not isinstance(getattr(info, "time", None), (int, float)) or time.monotonic() - info.time > max_age:
         return None
     data = (info.manufacturer_data or {}).get(APPLE)
-    return None if data is None else bytes(data)
+    return None if data is None else (bytes(data), info.time)
 
 
 def _from_scanners(bluetooth, hass, addr: str):

@@ -32,5 +32,45 @@
       "title": "Sextant: Apple Devices needs a restart",
       "description": "Home Assistant could not unload {name}, and only a restart puts that right. Restart Home Assistant; Sextant: Apple Devices then starts by itself."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "in_use": {
+        "name": "In use",
+        "state": {
+          "on": "In use",
+          "off": "Not in use"
+        },
+        "state_attributes": {
+          "status_byte": {
+            "name": "Status byte"
+          },
+          "flags_byte": {
+            "name": "Flags byte"
+          },
+          "last_heard": {
+            "name": "Last heard"
+          }
+        }
+      },
+      "unlocked": {
+        "name": "Unlocked",
+        "state": {
+          "on": "Unlocked",
+          "off": "Locked"
+        },
+        "state_attributes": {
+          "status_byte": {
+            "name": "Status byte"
+          },
+          "flags_byte": {
+            "name": "Flags byte"
+          },
+          "last_heard": {
+            "name": "Last heard"
+          }
+        }
+      }
+    }
   }
 }

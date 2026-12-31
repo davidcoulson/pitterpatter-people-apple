@@ -8,6 +8,17 @@ _watch_worn: dict = {}      # watch ent -> [worn, since, partial, restored] (wat
 _phone_use: dict = {}       # phone ent -> [in use, since, partial, restored] (the same)
 
 
+# Of the binary sensors: (kind, thing) -> its tracker, None for one named after it, for each thing Sextant has asked about.
+asked: dict = {}
+
+
+def _noted(kind, read):
+    def ask(hass, thing, max_age, *tracker):
+        asked[kind, thing] = tracker[0] if tracker else None
+        return read(hass, thing, max_age, *tracker)
+    return ask
+
+
 def attributes(watches, phones, screens, now, before) -> dict:
     """The location sensor's attributes. ``before``: those it has now, or None."""
     return {"watches": watches, "phones": phones, "screens": screens,
@@ -20,7 +31,8 @@ def reset() -> None:
     """Sextant's sensors have the times from here on; these would be old ones at the next start."""
     _watch_worn.clear()
     _phone_use.clear()
+    asked.clear()
 
 
 # What Sextant asks (its api's ADVERT_CALLS). A thing not named after its tracker comes with that tracker, never with its id.
-SOURCE = types.SimpleNamespace(worn=watch_adverts.worn_now, in_use=watch_adverts.in_use_now, attributes=attributes)
+SOURCE = types.SimpleNamespace(worn=_noted("unlocked", watch_adverts.worn_now), in_use=_noted("in_use", watch_adverts.in_use_now), attributes=attributes)
