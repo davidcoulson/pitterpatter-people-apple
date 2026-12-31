@@ -1,7 +1,7 @@
-"""Sextant: Apple Devices, an add-on to Sextant that also needs Sextant: People.
+"""PitterPatter: Apple Devices, an add-on to PitterPatter that also needs PitterPatter: People.
 
-It imports nothing from either: link.py asks the object in hass.data["sextant"]["api"], fetched anew each time,
-so a reload of Sextant's code never leaves it holding the old one.
+It imports nothing from either: link.py asks the object in hass.data["pitterpatter"]["api"], fetched anew each time,
+so a reload of PitterPatter's code never leaves it holding the old one.
 """
 import asyncio
 import json
@@ -16,7 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from . import engine, link, requires, watch_adverts
-from .const import (DOMAIN, INTERFACES, MIN_PEOPLE, MIN_SEXTANT, PARENT, PARENT_NAME, PARENT_URL, PEOPLE, PEOPLE_NAME,
+from .const import (DOMAIN, INTERFACES, MIN_PEOPLE, MIN_PITTERPATTER, PARENT, PARENT_NAME, PARENT_URL, PEOPLE, PEOPLE_NAME,
                     PEOPLE_URL)
 from .engine import SOURCE
 
@@ -42,23 +42,23 @@ def _not_running(on_disk, minimum) -> str:
     return "not_loaded" if have is not None and have >= requires.parse_version(minimum) else "too_old"
 
 
-def _check_sextant(hass, on_disk) -> bool:
+def _check_pitterpatter(hass, on_disk) -> bool:
     link.bind(hass)
     entries, api = _entries(hass, PARENT), link.api()
     if not entries:
         state = "missing"
-    # By its state, not the flag "sextant_reloading": that is still set when hot_reload fires.
+    # By its state, not the flag "pitterpatter_reloading": that is still set when hot_reload fires.
     elif not _loaded(hass, PARENT):
         return False   # starting, or failed, which Home Assistant shows itself: the notice stays as it is
     elif api is not None and api.interface > max(INTERFACES):
         state = "too_new"
-    elif (api is None or api.interface not in INTERFACES or requires.verdict(True, api.release, MIN_SEXTANT) != "ok"
+    elif (api is None or api.interface not in INTERFACES or requires.verdict(True, api.release, MIN_PITTERPATTER) != "ok"
           or not link.ready(api)):
-        state = _not_running(on_disk, MIN_SEXTANT)
+        state = _not_running(on_disk, MIN_PITTERPATTER)
     else:
         state = "ok"
     return requires.report(hass, domain=DOMAIN, needs=PARENT, name=PARENT_NAME, url=PARENT_URL, state=state,
-                           installed=on_disk if api is None else api.release, minimum=MIN_SEXTANT)
+                           installed=on_disk if api is None else api.release, minimum=MIN_PITTERPATTER)
 
 
 def _check_people(hass, on_disk) -> bool:
@@ -73,7 +73,7 @@ def _check_people(hass, on_disk) -> bool:
         never = hass.state is CoreState.running and PEOPLE not in hass.config.components
         if (states & {*_HALFWAY} or ConfigEntryState.NOT_LOADED in states and not never
                 or ConfigEntryState.SETUP_RETRY in states and not _loaded(hass, PARENT)):
-            return False   # on its way, or waiting for Sextant itself: the notice stays as it is
+            return False   # on its way, or waiting for PitterPatter itself: the notice stays as it is
         state = "not_unloaded" if ConfigEntryState.FAILED_UNLOAD in states else "not_running"
     elif requires.verdict(True, running, MIN_PEOPLE) != "ok":
         state = _not_running(on_disk, MIN_PEOPLE)
@@ -84,12 +84,12 @@ def _check_people(hass, on_disk) -> bool:
 
 
 async def check_needs(hass) -> bool:
-    """Whether a Sextant and a Sextant: People this add-on can use are running; when not, Repairs says what to do."""
+    """Whether a PitterPatter and a PitterPatter: People this add-on can use are running; when not, Repairs says what to do."""
     # Read first, so nothing changes between the verdicts and what the caller does with them.
     on_disk = [await hass.async_add_executor_job(
         requires.read_manifest_version, hass.config.path(f"custom_components/{domain}/manifest.json")) for domain in (PARENT, PEOPLE)]
     # Both, so that one who lacks both reads it at once.
-    return all([_check_sextant(hass, on_disk[0]), _check_people(hass, on_disk[1])])
+    return all([_check_pitterpatter(hass, on_disk[0]), _check_people(hass, on_disk[1])])
 
 
 def _clear_marketplace_restart(hass) -> None:
@@ -101,7 +101,7 @@ def _clear_marketplace_restart(hass) -> None:
 
 
 def _serve(hass) -> None:
-    """Answer Sextant, and keep the watch log. The core does neither while this add-on has an entry."""
+    """Answer PitterPatter, and keep the watch log. The core does neither while this add-on has an entry."""
     removers = hass.data[DOMAIN] = []
     removers.append(link.api().register_hook(DOMAIN, "adverts", SOURCE))
     if stop_log := watch_adverts.setup(hass):   # None without Bluetooth
@@ -139,12 +139,13 @@ def _wait(hass, entry) -> None:
 
 
 async def async_setup_entry(hass, entry) -> bool:
-    """Set up, or wait for Sextant and Sextant: People: Home Assistant tries again by itself."""
+    """Set up, or wait for PitterPatter and PitterPatter: People: Home Assistant tries again by itself."""
     _end_wait(hass)
     if not await check_needs(hass):
         _wait(hass, entry)
-        raise ConfigEntryNotReady("Waiting for Sextant and Sextant: People in versions that this one can use; "
+        raise ConfigEntryNotReady("Waiting for PitterPatter and PitterPatter: People in versions that this one can use; "
                                   "if both are running, see Repairs")
+    await hass.data["pitterpatter"]["api"].take_over(DOMAIN, entry)   # an install from before the rename: its entry's devices and entities
     _clear_marketplace_restart(hass)
 
     async def _check_again() -> None:

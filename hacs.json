@@ -1,6 +1,6 @@
 {
-  "name": "Sextant: Apple Devices",
+  "name": "PitterPatter: Apple Devices",
   "zip_release": true,
-  "filename": "sextant_people_apple.zip",
+  "filename": "pitterpatter_people_apple.zip",
   "homeassistant": "2026.10.0"
 }

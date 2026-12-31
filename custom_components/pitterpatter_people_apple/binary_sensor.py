@@ -1,4 +1,4 @@
-"""Whether an iPhone, iPad or Mac is in use, and whether an Apple Watch is unlocked, for automations: on the thing's Sextant device."""
+"""Whether an iPhone, iPad or Mac is in use, and whether an Apple Watch is unlocked, for automations: on the thing's PitterPatter device."""
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -10,8 +10,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from . import engine, watch_adverts
 from .const import DOMAIN, PARENT
 
+PARALLEL_UPDATES = 0  # nothing here is polled
+
 _CHECK = timedelta(seconds=5)
-# Sextant asks every cycle while the thing is someone's and of a class that has the bit; an older Sextant not while a phone is not placed.
+# PitterPatter asks every cycle while the thing is someone's and of a class that has the bit; an older PitterPatter not while a phone is not placed.
 _ASKED_FOR = 900.0
 # kind -> its icon, and its bit in [status, action, flags].
 KINDS = {"in_use": ("mdi:cellphone", lambda ni: bool(ni[0] & watch_adverts.IN_USE)),
@@ -46,7 +48,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     def check(_now) -> None:
         registry = er.async_get(hass)
         for key in [k for k, s in sensors.items() if registry.async_get_entity_id("binary_sensor", DOMAIN, s._attr_unique_id) is None]:
-            del sensors[key]   # Sextant took it with its thing, which may come back
+            del sensors[key]   # PitterPatter took it with its thing, which may come back
         for sensor in sensors.values():
             if sensor.hass is not None and sensor.enabled and sensor.read(hass):   # none: it was disabled when it was added
                 sensor.async_write_ha_state()
@@ -75,7 +77,7 @@ class AppleSensor(BinarySensorEntity):
 
     def __init__(self, kind, thing):
         self._kind, self._thing = kind, thing
-        self.entity_id = f"binary_sensor.{thing}_sextant_{kind}"
+        self.entity_id = f"binary_sensor.{thing}_pitterpatter_{kind}"
         self._attr_unique_id, self._attr_translation_key = f"{thing}_{kind}", kind
         self._attr_icon = KINDS[kind][0]
         self._on, self._said = None, {}

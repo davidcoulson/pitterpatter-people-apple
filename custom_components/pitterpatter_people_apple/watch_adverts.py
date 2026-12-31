@@ -1,5 +1,5 @@
 """Diagnostic: every Apple advertisement heard from a watch or phone, in hourly files under
-config/sextant_watch_log (kept 48 h), to find out whether a watch says it is
+config/pitterpatter_watch_log (kept 48 h), to find out whether a watch says it is
 locked (off a wrist). A watch is a ``device_tracker.private_ble_*watch*`` entity;
 Private BLE Device puts the address the watch uses now in ``current_address``.
 A line is written when a watch's Apple data changes (Home Assistant passes on
@@ -27,7 +27,7 @@ import time
 from . import person_log as person_log_mod, world
 
 _LOGGER = logging.getLogger(__name__)
-LOG_DIRNAME = "sextant_watch_log"
+LOG_DIRNAME = "pitterpatter_watch_log"
 APPLE = 0x004C
 HOURS = 48.0
 HEARTBEAT = 30.0

@@ -1,0 +1,76 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PitterPatter: Apple Devices",
+        "description": "Add PitterPatter: Apple Devices, which reads whether an Apple Watch is worn and whether an iPhone, iPad or Mac is in use. It needs PitterPatter and PitterPatter: People, and there is nothing to fill in."
+      }
+    }
+  },
+  "issues": {
+    "needs_missing": {
+      "title": "PitterPatter: Apple Devices needs {name}",
+      "description": "{name} is not set up, or it is disabled. Install it from the Marketplace if it is not there yet ([its page on GitHub]({url})), then add or enable it under Settings > Devices & services."
+    },
+    "needs_too_old": {
+      "title": "PitterPatter: Apple Devices needs a newer {name}",
+      "description": "PitterPatter: Apple Devices needs {name} {minimum} or later. Update it from the Marketplace ([its page on GitHub]({url})). The version there is now: {installed}"
+    },
+    "needs_not_loaded": {
+      "title": "PitterPatter: Apple Devices needs a restart",
+      "description": "PitterPatter: Apple Devices needs {name} {minimum} or later, which is downloaded but not running yet. Restart Home Assistant to load it."
+    },
+    "needs_too_new": {
+      "title": "PitterPatter: Apple Devices needs an update",
+      "description": "{name} {installed} is newer than this version of PitterPatter: Apple Devices can work with. Update PitterPatter: Apple Devices from the Marketplace."
+    },
+    "needs_not_running": {
+      "title": "PitterPatter: Apple Devices waits for {name}",
+      "description": "{name} is installed, but it is not running. Settings > Devices & services or the log shows why. PitterPatter: Apple Devices starts by itself once {name} runs."
+    },
+    "needs_not_unloaded": {
+      "title": "PitterPatter: Apple Devices needs a restart",
+      "description": "Home Assistant could not unload {name}, and only a restart puts that right. Restart Home Assistant; PitterPatter: Apple Devices then starts by itself."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "in_use": {
+        "name": "In use",
+        "state": {
+          "on": "In use",
+          "off": "Not in use"
+        },
+        "state_attributes": {
+          "status_byte": {
+            "name": "Status byte"
+          },
+          "flags_byte": {
+            "name": "Flags byte"
+          },
+          "last_heard": {
+            "name": "Last heard"
+          }
+        }
+      },
+      "unlocked": {
+        "name": "Unlocked",
+        "state": {
+          "on": "Unlocked",
+          "off": "Locked"
+        },
+        "state_attributes": {
+          "status_byte": {
+            "name": "Status byte"
+          },
+          "flags_byte": {
+            "name": "Flags byte"
+          },
+          "last_heard": {
+            "name": "Last heard"
+          }
+        }
+      }
+    }
+  }
+}

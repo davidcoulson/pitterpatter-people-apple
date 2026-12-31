@@ -1,5 +1,5 @@
 """A record of why each person reads where they do, one JSON line per person
-per cycle, in hourly files under config/sextant_person_log, dropped once older
+per cycle, in hourly files under config/.cache/pitterpatter/pitterpatter_person_log, dropped once older
 than the ``person_log_hours`` tuning (default 48; 0 = off). Each line carries
 the result (source, presence, state, home/away, Wi-Fi word before and after
 the confirm hold, GPS zone and the source it was read from (``gps_src``),
@@ -19,7 +19,7 @@ import os
 import re
 import time
 
-LOG_DIRNAME = "sextant_person_log"
+LOG_DIRNAME = "pitterpatter_person_log"
 _NAME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}Z\.jsonl$")
 
 
