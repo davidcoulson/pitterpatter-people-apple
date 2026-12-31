@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: The Sextant release to publish (empty for the newest); for a dry run also a branch or a full commit
+        description: The Sextant release to publish (empty for the newest full one); for a dry run also a branch or a full commit
         type: string
       dry_run:
         description: Only build it, and keep the tree and the zip as an artifact
@@ -39,11 +39,20 @@ jobs:
         env:   # as data: never pasted into the script
           REF: ${{ inputs.ref }}
           DRY_RUN: ${{ inputs.dry_run }}
-          GH_TOKEN: ${{ github.token }}   # only to read Sextant's public releases
+          GH_TOKEN: ${{ github.token }}   # only to read public releases, Sextant's and the ones here
         run: |
-          # The newest full release: GitHub leaves drafts and pre-releases out of this.
-          [ -n "$REF" ] || REF="$(gh api repos/davidcoulson/sextant/releases/latest --jq .tag_name)"
           allowed='^20[0-9]{2}(\.(0|[1-9][0-9]?)){2}\.(0|[1-9][0-9]*)$'
+          if [ -z "$REF" ]; then
+            # The newest full release: GitHub leaves drafts and pre-releases out of this. A pre-release needs its name.
+            REF="$(gh api repos/davidcoulson/sextant/releases/latest --jq .tag_name)"
+            # A newer pre-release here is ahead of it: nothing to do until the next full release, so no failure a day.
+            ahead="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0] | select(.prerelease) | .tag_name')"
+            if [ "$DRY_RUN" != true ] && [[ "$ahead" =~ $allowed && "$REF" =~ $allowed && "$ahead" != "$REF" ]] \
+              && [ "$(printf '%s\n' "$ahead" "$REF" | sort -V | tail -n 1)" = "$ahead" ]; then
+              echo "::notice::The pre-release $ahead here is newer than Sextant's newest full release, $REF: nothing to publish"
+              exit 0
+            fi
+          fi
           [ "$DRY_RUN" != true ] || allowed='^[A-Za-z0-9][A-Za-z0-9._/-]*$'
           [[ "$REF" =~ $allowed ]] || { echo "::error::Not a Sextant release tag; a branch or a commit needs a dry run"; exit 1; }
           if [ "$DRY_RUN" != true ]; then
@@ -52,8 +61,8 @@ jobs:
             commit="$(gh api "repos/davidcoulson/sextant/commits/tags/$REF" --jq .sha)"
             [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Sextant has no tag $REF"; exit 1; }
             # Here as well as in the script, which comes from the release itself.
-            [ "$(gh release view "$REF" -R davidcoulson/sextant --json isDraft,isPrerelease \
-              --jq '.isDraft or .isPrerelease')" = false ] || { echo "::error::$REF is not a full Sextant release"; exit 1; }
+            [ "$(gh release view "$REF" -R davidcoulson/sextant --json isDraft --jq .isDraft)" = false ] \
+              || { echo "::error::$REF is not a published Sextant release"; exit 1; }
             echo "commit=$commit" >> "$GITHUB_OUTPUT"
           fi
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
@@ -100,7 +109,7 @@ jobs:
   publish:
     name: Publish
     needs: choose
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && needs.choose.outputs.ref }}
     runs-on: ubuntu-latest
     permissions:
       contents: write   # to push the add-on here and create its release
