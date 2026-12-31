@@ -155,8 +155,9 @@ def newest(hass, ent: str, max_age: float, irk=None):
     # info.time is Home Assistant's monotonic clock, as time.monotonic.
     if info is None or not isinstance(getattr(info, "time", None), (int, float)) or time.monotonic() - info.time > max_age:
         return None
-    data = (info.manufacturer_data or {}).get(APPLE)
-    return None if data is None else (bytes(data), info.time)
+    data, raw = (info.manufacturer_data or {}).get(APPLE), getattr(info, "raw", None)
+    # Merged across packets, as in _from_scanners; a scanner that gives no raw bytes is believed.
+    return None if data is None or (raw and bytes(data) not in raw) else (bytes(data), info.time)
 
 
 def _from_scanners(bluetooth, hass, addr: str):

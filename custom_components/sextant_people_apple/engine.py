@@ -1,5 +1,6 @@
 """What Apple devices say of themselves in their advertisements, read by watch_adverts.py: a watch worn or locked, an iPhone,
 iPad or Mac in use."""
+import time
 import types
 
 from . import watch_adverts
@@ -8,13 +9,13 @@ _watch_worn: dict = {}      # watch ent -> [worn, since, partial, restored] (wat
 _phone_use: dict = {}       # phone ent -> [in use, since, partial, restored] (the same)
 
 
-# Of the binary sensors: (kind, thing) -> its tracker, None for one named after it, for each thing Sextant has asked about.
+# Of the binary sensors: (kind, thing) -> (its tracker, None for one named after it; time.monotonic()) of when Sextant last asked.
 asked: dict = {}
 
 
 def _noted(kind, read):
     def ask(hass, thing, max_age, *tracker):
-        asked[kind, thing] = tracker[0] if tracker else None
+        asked[kind, thing] = tracker[0] if tracker else None, time.monotonic()
         return read(hass, thing, max_age, *tracker)
     return ask
 

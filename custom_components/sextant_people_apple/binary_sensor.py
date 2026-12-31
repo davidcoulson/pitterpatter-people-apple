@@ -11,6 +11,8 @@ from . import engine, watch_adverts
 from .const import DOMAIN, PARENT
 
 _CHECK = timedelta(seconds=5)
+# Sextant asks every cycle while the thing is someone's and of a class that has the bit; an older Sextant not while a phone is not placed.
+_ASKED_FOR = 900.0
 # kind -> its icon, and its bit in [status, action, flags].
 KINDS = {"in_use": ("mdi:cellphone", lambda ni: bool(ni[0] & watch_adverts.IN_USE)),
          "unlocked": ("mdi:watch", lambda ni: bool(ni[2] & watch_adverts.WORN))}
@@ -34,8 +36,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
             sensors.update(new)
             async_add_entities(list(new.values()))
 
-    add((kind, kept.unique_id.removesuffix(f"_{kind}")) for kept in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-        for kind in KINDS if kept.unique_id.endswith(f"_{kind}"))
+    def kept() -> list:
+        return [key for known in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id) for kind in KINDS
+                if known.unique_id.endswith(f"_{kind}") and (key := (kind, known.unique_id.removesuffix(f"_{kind}"))) not in sensors]
+
+    add(kept())
 
     @callback
     def check(_now) -> None:
@@ -43,8 +48,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         for key in [k for k, s in sensors.items() if registry.async_get_entity_id("binary_sensor", DOMAIN, s._attr_unique_id) is None]:
             del sensors[key]   # Sextant took it with its thing, which may come back
         for sensor in sensors.values():
-            if sensor.hass is not None and sensor.read(hass):   # none: somebody disabled it
+            if sensor.hass is not None and sensor.enabled and sensor.read(hass):   # none: it was disabled when it was added
                 sensor.async_write_ha_state()
+        add(kept())   # its thing's device may come after this add-on
         add([(kind, thing) for kind, thing in engine.asked if (kind, thing) not in sensors
              and (heard := _heard(hass, kind, thing)) and KINDS[kind][1](heard[0])])
 
@@ -53,7 +59,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 def _heard(hass, kind, thing):
     """([status, action, flags], time.monotonic() of the advert) of what the thing said last, or None."""
-    data, at = watch_adverts.newest(hass, thing, watch_adverts.BIT_AGE, engine.asked.get((kind, thing))) or (None, None)
+    tracker, asked = engine.asked.get((kind, thing), (None, None))
+    if asked is None or time.monotonic() - asked > _ASKED_FOR:
+        return None
+    data, at = watch_adverts.newest(hass, thing, watch_adverts.BIT_AGE, tracker) or (None, None)
     said = watch_adverts.nearby_info(data) if data else None
     return said and (said, at)
 
