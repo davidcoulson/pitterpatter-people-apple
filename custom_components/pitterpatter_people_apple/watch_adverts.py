@@ -1,5 +1,5 @@
 """Diagnostic: every Apple advertisement heard from a watch or phone, in hourly files under
-config/pitterpatter_watch_log (kept 48 h), to find out whether a watch says it is
+config/.cache/pitterpatter/pitterpatter_watch_log (kept 48 h), to find out whether a watch says it is
 locked (off a wrist). A watch is a ``device_tracker.private_ble_*watch*`` entity;
 Private BLE Device puts the address the watch uses now in ``current_address``.
 A line is written when a watch's Apple data changes (Home Assistant passes on
@@ -22,12 +22,15 @@ shortcut: the log (setup) has no switch, watches are found by entity name and ol
 files are pruned only when a line is written; remove the log once the bit has
 held for a few days, keeping the parsers and worn_now."""
 import logging
+import os
+import shutil
 import time
 
 from . import person_log as person_log_mod, world
 
 _LOGGER = logging.getLogger(__name__)
 LOG_DIRNAME = "pitterpatter_watch_log"
+LOG_ROOT = ".cache/pitterpatter"   # as the core's const.LOG_ROOT: where its logs are, and backups leave it out
 APPLE = 0x004C
 HOURS = 48.0
 HEARTBEAT = 30.0
@@ -236,6 +239,20 @@ def _logged(eid: str) -> bool:
     return eid.startswith("device_tracker.private_ble_") and any(k in eid for k in ("watch", "phone", "ipad", "macbook"))
 
 
+def _into_cache(old: str, new: str) -> None:
+    """Move the log's files from the configuration folder, where it was kept before, beside the other logs. Blocking."""
+    if not os.path.isdir(old):
+        return
+    os.makedirs(new, exist_ok=True)
+    for name in os.listdir(old):
+        if not os.path.exists(os.path.join(new, name)):
+            shutil.move(os.path.join(old, name), os.path.join(new, name))
+    try:
+        os.rmdir(old)   # only when empty
+    except OSError:
+        pass
+
+
 def setup(hass):
     """Start logging; returns the callable that stops it, or None without bluetooth."""
     try:
@@ -243,6 +260,8 @@ def setup(hass):
         from homeassistant.core import callback
     except ImportError:
         return None
+    logs = hass.config.path(LOG_ROOT, LOG_DIRNAME)
+    hass.async_add_executor_job(_into_cache, hass.config.path(LOG_DIRNAME), logs)
     watches = {}          # address (upper case) -> entity_id
     refreshed = [0.0]
     last = {}             # entity_id -> (hex, time written)
@@ -288,7 +307,7 @@ def setup(hass):
             timer[0] = None
         if pending:
             rows, pending[:] = list(pending), []
-            hass.async_add_executor_job(person_log_mod.append, hass.config.path(LOG_DIRNAME), rows, HOURS)
+            hass.async_add_executor_job(person_log_mod.append, logs, rows, HOURS)
 
     def seen(info, _change):
         now = time.time()

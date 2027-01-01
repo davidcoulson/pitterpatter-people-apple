@@ -120,7 +120,7 @@ afterwards.
 What Apple devices send is kept for 48 hours, for trackers whose entity id starts
 `device_tracker.private_ble_` and contains `watch`, `phone`, `ipad` or `macbook`
 (a renamed one may not be), in
-`pitterpatter_watch_log` in Home Assistant's configuration folder, on your own system.
+`.cache/pitterpatter/pitterpatter_watch_log` in Home Assistant's configuration folder, on your own system.
 It has their Bluetooth addresses, so look at it before you share it. Old files are
 deleted only while the log is being written: if nothing writes it any more, delete
 the folder yourself.
