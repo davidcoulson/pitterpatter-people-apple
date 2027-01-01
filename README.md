@@ -72,11 +72,11 @@ The settings named here are
 ## Where you see it
 
 - On the [Live](https://github.com/davidcoulson/pitterpatter/blob/main/docs/live.md) page a locked watch has a lock badge on its disc. A
-  watch's details say whether it is on a wrist; with **Expert** on they say
+  watch's details say whether it is on a wrist; under **Details** they say
   **Worn** or **Locked** and since when, and an iPhone's, iPad's or Mac's say
   **In use** or **Locked**. A person with a worn watch reads *watch on wrist*.
 - While the phone and the watch place you together, both have a combined-shapes
-  badge on the Live page (with Expert on) and your `with` attribute names the watch.
+  line under **Details** on the Live page and your `with` attribute names the watch.
 - In the map's Rooms list, a person's chip has a grey icon while a locked iPhone is
   what tracks them.
 - On `sensor.<person>_pitterpatter_person_location`:
